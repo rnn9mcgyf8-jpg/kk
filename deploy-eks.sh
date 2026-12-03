@@ -38,6 +38,17 @@ if [[ $check_rc -ne 0 ]]; then
   exit 1
 fi
 
+echo "==> Checking for an existing cluster"
+if aws eks describe-cluster --name "$CLUSTER_NAME" --region us-east-1 >/dev/null 2>&1; then
+  if terraform state list 2>/dev/null | grep -q '^aws_eks_cluster\.'; then
+    echo "Cluster '$CLUSTER_NAME' already exists and is tracked in this directory's Terraform state. Continuing."
+  else
+    echo "Cluster '$CLUSTER_NAME' already exists in us-east-1 but is not in this directory's Terraform state." >&2
+    echo "Run from the directory where you first applied, or restart the lab / delete the leftover resources." >&2
+    exit 1
+  fi
+fi
+
 echo "==> Terraform init / plan / apply"
 terraform init
 terraform plan
